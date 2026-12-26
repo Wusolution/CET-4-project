@@ -30,15 +30,16 @@ public class StudyService {
 
     private static final int REVIEW_LIMIT = 30;
     private static final int DEFAULT_TARGET = 15;
+    public static final String DEFAULT_BOOK = "CET4";
 
     private final UserMapper userMapper;
     private final WordMapper wordMapper;
     private final UserWordMapper userWordMapper;
 
-    /** 今日学习计划：待复习词在前，新词在后 */
-    public PlanVO plan(Long userId) {
+    /** 今日学习计划：待复习词在前，新词在后（按词书取新词） */
+    public PlanVO plan(Long userId, String book) {
         List<Word> dueWords = wordMapper.selectDueReview(userId, REVIEW_LIMIT);
-        List<Word> newWords = wordMapper.selectRandomUnlearned(userId, dailyTargetOf(userId));
+        List<Word> newWords = wordMapper.selectRandomUnlearned(userId, dailyTargetOf(userId), normalizeBook(book));
 
         List<WordVO> reviews = dueWords.stream().map(WordVO::from).toList();
         List<WordVO> news = newWords.stream().map(WordVO::from).toList();
@@ -115,14 +116,26 @@ public class StudyService {
         }
     }
 
-    public StatsVO stats(Long userId) {
-        long total = wordMapper.selectCount(null);
-        long studied = userWordMapper.countStudied(userId);
+    public StatsVO stats(Long userId, String book) {
+        String normalized = normalizeBook(book);
+        long total = wordMapper.selectCount(new LambdaQueryWrapper<Word>().eq(Word::getBook, normalized));
+        long studied = userWordMapper.countStudiedInBook(userId, normalized);
         long today = userWordMapper.countToday(userId);
         long due = userWordMapper.countDue(userId);
         long fav = userWordMapper.countFavorite(userId);
         int progress = total == 0 ? 0 : (int) Math.round(studied * 100.0 / total);
         return new StatsVO(total, studied, today, due, fav, progress, dailyTargetOf(userId));
+    }
+
+    private String normalizeBook(String book) {
+        if (book == null || book.isBlank()) {
+            return DEFAULT_BOOK;
+        }
+        String upper = book.trim().toUpperCase();
+        return switch (upper) {
+            case "CET4", "CET6" -> upper;
+            default -> throw new BizException("不支持的词书: " + book);
+        };
     }
 
     public void updateDailyTarget(Long userId, Integer target) {

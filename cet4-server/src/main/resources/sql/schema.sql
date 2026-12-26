@@ -22,9 +22,10 @@ CREATE TABLE IF NOT EXISTS word (
     word        VARCHAR(64)  NOT NULL COMMENT '单词',
     phonetic    VARCHAR(64)  DEFAULT NULL COMMENT '音标',
     meaning     VARCHAR(512) NOT NULL COMMENT '释义',
+    book        VARCHAR(16)  NOT NULL DEFAULT 'CET4' COMMENT '所属词书：CET4 / CET6',
     created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_word (word)
+    UNIQUE KEY uk_word_book (word, book)
 ) ENGINE = InnoDB COMMENT '单词表';
 
 -- 用户学习记录表(认识/不认识、收藏、学习次数、日期)

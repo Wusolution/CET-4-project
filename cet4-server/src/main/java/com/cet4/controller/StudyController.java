@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -25,10 +26,10 @@ public class StudyController {
 
     private final StudyService studyService;
 
-    /** 今日学习计划：待复习 + 新词 */
+    /** 今日学习计划：待复习 + 新词（book 可选，默认 CET4） */
     @GetMapping("/plan")
-    public Result<PlanVO> plan() {
-        return Result.ok(studyService.plan(UserContext.get()));
+    public Result<PlanVO> plan(@RequestParam(name = "book", required = false) String book) {
+        return Result.ok(studyService.plan(UserContext.get(), book));
     }
 
     /** 提交作答：认识/不认识 */
@@ -57,9 +58,9 @@ public class StudyController {
         return Result.ok();
     }
 
-    /** 学习统计 */
+    /** 学习统计（book 可选，默认 CET4） */
     @GetMapping("/stats")
-    public Result<StatsVO> stats() {
-        return Result.ok(studyService.stats(UserContext.get()));
+    public Result<StatsVO> stats(@RequestParam(name = "book", required = false) String book) {
+        return Result.ok(studyService.stats(UserContext.get(), book));
     }
 }

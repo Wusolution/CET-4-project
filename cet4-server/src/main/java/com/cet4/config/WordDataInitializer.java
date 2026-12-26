@@ -1,5 +1,6 @@
 package com.cet4.config;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cet4.entity.Word;
 import com.cet4.mapper.WordMapper;
 import lombok.RequiredArgsConstructor;
@@ -14,10 +15,12 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * 首次启动时若 word 表为空，自动导入 classpath 下的内置四级核心词 CSV。
+ * 启动时按词书导入 classpath 下的内置 CSV 词库（某词书单词数为 0 时才导入）。
  * CSV 格式：word,phonetic,meaning ，每行一个单词（音标可为空）。
  */
 @Slf4j
@@ -25,19 +28,28 @@ import java.util.List;
 @RequiredArgsConstructor
 public class WordDataInitializer implements ApplicationRunner {
 
-    private static final String CSV_PATH = "data/cet4-words.csv";
+    private static final Map<String, String> BOOK_CSV = new LinkedHashMap<>() {{
+        put("CET4", "data/cet4-words.csv");
+        put("CET6", "data/cet6-words.csv");
+    }};
 
     private final WordMapper wordMapper;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        Long count = wordMapper.selectCount(null);
+        for (Map.Entry<String, String> entry : BOOK_CSV.entrySet()) {
+            importBook(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private void importBook(String book, String csvPath) throws Exception {
+        Long count = wordMapper.selectCount(new LambdaQueryWrapper<Word>().eq(Word::getBook, book));
         if (count != null && count > 0) {
-            log.info("单词表已有 {} 个单词，跳过内置词库导入", count);
+            log.info("词书 {} 已有 {} 个单词，跳过导入", book, count);
             return;
         }
         List<Word> words = new ArrayList<>();
-        ClassPathResource resource = new ClassPathResource(CSV_PATH);
+        ClassPathResource resource = new ClassPathResource(csvPath);
         try (InputStream in = resource.getInputStream();
              BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
@@ -55,12 +67,13 @@ public class WordDataInitializer implements ApplicationRunner {
                 w.setWord(parts[0].trim());
                 w.setPhonetic(parts[1].trim().isEmpty() ? null : parts[1].trim());
                 w.setMeaning(parts[2].trim());
+                w.setBook(book);
                 words.add(w);
             }
         }
         for (Word w : words) {
             wordMapper.insert(w);
         }
-        log.info("内置词库导入完成，共 {} 个单词", words.size());
+        log.info("词书 {} 导入完成，共 {} 个单词", book, words.size());
     }
 }

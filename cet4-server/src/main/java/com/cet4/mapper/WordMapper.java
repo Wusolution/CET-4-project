@@ -10,14 +10,15 @@ import java.util.List;
 public interface WordMapper extends BaseMapper<Word> {
 
     /**
-     * 随机抽取用户还没学过的单词(用于每日新词)
+     * 随机抽取指定词书中用户还没学过的单词(用于每日新词)
      */
     @Select("""
             SELECT w.* FROM word w
-            WHERE w.id NOT IN (SELECT uw.word_id FROM user_word uw WHERE uw.user_id = #{userId})
+            WHERE w.book = #{book}
+              AND w.id NOT IN (SELECT uw.word_id FROM user_word uw WHERE uw.user_id = #{userId})
             ORDER BY RAND() LIMIT #{limit}
             """)
-    List<Word> selectRandomUnlearned(@Param("userId") Long userId, @Param("limit") int limit);
+    List<Word> selectRandomUnlearned(@Param("userId") Long userId, @Param("limit") int limit, @Param("book") String book);
 
     /**
      * 待复习单词：最近一次答“不认识”的，按时间从旧到新

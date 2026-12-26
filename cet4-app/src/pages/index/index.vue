@@ -82,10 +82,11 @@ import { onShow } from '@dcloudio/uni-app'
 import { api } from '../../api/index'
 import { isLogin } from '../../utils/auth'
 import { playWord } from '../../utils/speech'
-import { getAutoPlay } from '../../common/settings'
+import { getAutoPlay, getBook } from '../../common/settings'
 
 const loading = ref(false)
 const queue = ref([]) // [{...word, kind: 'review'|'new', favorite}]
+let loadedBook = null // 记录拉取计划时使用的词书，切换后自动重载
 const index = ref(0)
 const revealed = ref(false)
 const busy = ref(false)
@@ -126,6 +127,11 @@ onShow(() => {
     uni.reLaunch({ url: '/pages/login/login' })
     return
   }
+  // 词书切换后重新拉取计划
+  if (loadedBook && loadedBook !== getBook()) {
+    loadPlan()
+    return
+  }
   // 没在学且没学完时拉取计划
   if (!queue.value.length && !finished.value && !loading.value) {
     loadPlan()
@@ -135,7 +141,8 @@ onShow(() => {
 async function loadPlan() {
   loading.value = true
   try {
-    const plan = await api.getPlan()
+    loadedBook = getBook()
+    const plan = await api.getPlan(loadedBook)
     queue.value = [
       ...plan.reviewWords.map(w => ({ ...w, kind: 'review', favorite: false })),
       ...plan.newWords.map(w => ({ ...w, kind: 'new', favorite: false }))

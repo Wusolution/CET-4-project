@@ -20,5 +20,7 @@ public class Word {
 
     private String meaning;
 
+    private String book;
+
     private LocalDateTime createdAt;
 }

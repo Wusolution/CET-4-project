@@ -1,8 +1,9 @@
 /**
- * 本地偏好设置（发音口音、是否自动发音）
+ * 本地偏好设置（发音口音、是否自动发音、当前词书）
  */
 const ACCENT_KEY = 'cet4_accent' // 'us' 美音 | 'uk' 英音
 const AUTOPLAY_KEY = 'cet4_auto_play'
+const BOOK_KEY = 'cet4_book' // 'CET4' | 'CET6'
 
 /** 当前发音口音，默认美音 */
 export function getAccent() {
@@ -26,4 +27,13 @@ export function getAutoPlay() {
 
 export function setAutoPlay(on) {
   uni.setStorageSync(AUTOPLAY_KEY, !!on)
+}
+
+/** 当前词书，默认四级 */
+export function getBook() {
+  return uni.getStorageSync(BOOK_KEY) === 'CET6' ? 'CET6' : 'CET4'
+}
+
+export function setBook(book) {
+  uni.setStorageSync(BOOK_KEY, book === 'CET6' ? 'CET6' : 'CET4')
 }

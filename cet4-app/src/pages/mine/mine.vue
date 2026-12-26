@@ -68,14 +68,20 @@
       </view>
       <view class="setting-row">
         <text class="row-label">学习页自动发音</text>
-        <switch :checked="autoPlay" color="#4A7CF7" @change="onAutoPlayChange" />
+        <switch class="small-switch" :checked="autoPlay" color="#4A7CF7" @change="onAutoPlayChange" />
       </view>
-      <view class="setting-tip">发音来自在线词典接口，需保持联网</view>
+      <view class="setting-tip">发音来自在线词典，需保持联网</view>
     </view>
 
     <!-- 关于 -->
     <view class="card about-card">
-      <view class="about-row"><text>词库</text><text class="about-val">内置精选 CET-4 核心词，可自行扩充</text></view>
+      <view class="about-row">
+        <text>词库</text>
+        <view class="pills">
+          <view class="pill" :class="{ on: book === 'CET4' }" @tap="pickBook('CET4')">CET-4</view>
+          <view class="pill" :class="{ on: book === 'CET6' }" @tap="pickBook('CET6')">CET-6</view>
+        </view>
+      </view>
       <view class="about-row"><text>数据保存</text><text class="about-val">用户名 + 密码登录，学习记录存服务器</text></view>
     </view>
 
@@ -88,13 +94,14 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { api } from '../../api/index'
 import { isLogin, getUser, patchUser, clearAuth } from '../../utils/auth'
-import { getAccent, setAccent, getAutoPlay, setAutoPlay } from '../../common/settings'
+import { getAccent, setAccent, getAutoPlay, setAutoPlay, getBook, setBook } from '../../common/settings'
 
 const stats = ref({})
 const target = ref(15)
 const username = ref('')
 const accent = ref('us')
 const autoPlay = ref(true)
+const book = ref('CET4')
 
 const avatarText = computed(() => (username.value || '同').slice(0, 1).toUpperCase())
 
@@ -108,12 +115,13 @@ onShow(() => {
   target.value = user?.dailyTarget || 15
   accent.value = getAccent()
   autoPlay.value = getAutoPlay()
+  book.value = getBook()
   loadStats()
 })
 
 async function loadStats() {
   try {
-    const data = await api.getStats()
+    const data = await api.getStats(book.value)
     stats.value = data
     if (data.dailyTarget) {
       target.value = data.dailyTarget
@@ -141,6 +149,14 @@ function pickAccent(v) {
   accent.value = v
   setAccent(v)
   uni.showToast({ title: v === 'uk' ? '已切换为英音' : '已切换为美音', icon: 'none' })
+}
+
+function pickBook(v) {
+  if (v === book.value) return
+  book.value = v
+  setBook(v)
+  loadStats()
+  uni.showToast({ title: v === 'CET6' ? '已切换到 CET-6 词书' : '已切换到 CET-4 词书', icon: 'none' })
 }
 
 function onAutoPlayChange(e) {
@@ -339,6 +355,11 @@ function logout() {
 .pill.on {
   background: #4a7cf7;
   color: #ffffff;
+}
+
+.small-switch {
+  transform: scale(0.7);
+  transform-origin: right center;
 }
 
 .about-card {
