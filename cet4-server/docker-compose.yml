@@ -1,0 +1,17 @@
+# 可选：如果你用 Docker，可用它一键启动本地 MySQL
+# 用法：docker compose up -d   然后按 application.yml 把密码改成 cet4root
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: cet4-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: cet4root
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - cet4-mysql-data:/var/lib/mysql
+      - ./src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+volumes:
+  cet4-mysql-data:
