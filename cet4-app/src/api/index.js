@@ -37,5 +37,11 @@ export const api = {
   /** 修改每日新词目标 */
   setDailyTarget(target) {
     return req.put('/api/user/daily-target', { target })
+  },
+
+  // ---- AI ----
+  /** AI 问答 { message, history: [{role, content}] } -> { reply } */
+  aiChat(data) {
+    return req.post('/api/ai/chat', data)
   }
 }

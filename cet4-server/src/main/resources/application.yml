@@ -24,6 +24,12 @@ mybatis-plus:
     db-config:
       id-type: auto
 
+# AI 对话（OpenAI 兼容接口）。api-key 只从环境变量 AI_API_KEY 读取，切勿写进本文件提交
+ai:
+  base-url: https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1
+  api-key: ${AI_API_KEY:}
+  model: qwen3.8-flash
+
 logging:
   level:
     com.cet4: info
